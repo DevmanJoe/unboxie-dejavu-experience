@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+.vercel/
+edge-profile/
+edge-profile-headless/
+unboxie-edge-headless*/
+*.log
+*.pdf
+*.png
+bp-config.json
+page-context-fetch.json
+verify-dejavu.json
+dejavu-data.json

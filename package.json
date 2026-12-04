@@ -1,0 +1,12 @@
+{
+  "name": "unboxie-dejavu-experience",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Unboxie Deja Vu cinema availability demo",
+  "scripts": {
+    "start": "node live-bridge.cjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "25.19.0"
+  }
+}

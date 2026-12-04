@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Unboxie — Live availability demo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff4a21'/%3E%3Ctext x='32' y='46' font-family='Arial,Helvetica,sans-serif' font-size='40' font-weight='800' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700;750;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #faf8f5;
+    --cream-2: #f4f0e9;
+    --surface: #ffffff;
+    --ink: #252522;
+    --ink-2: #3d3d37;
+    --muted: #6f6b63;
+    --muted-2: #928d83;
+    --line: #e8e2d8;
+    --line-soft: #f1ece4;
+    --coral: #ff4a21;
+    --coral-cta: #d63a12;
+    --coral-soft: #fff1ec;
+    --coral-line: #ffd1c3;
+    --green: #176b47;
+    --green-bg: #eef8f2;
+    --green-line: #cbe8d8;
+    --amber: #8a5d00;
+    --amber-bg: #fff7e6;
+    --amber-line: #f1d9a8;
+    --blue: #245ea8;
+    --blue-bg: #eef4fd;
+    --blue-line: #cfe0f7;
+    --red: #b42318;
+    --red-bg: #fdf1f1;
+    --red-line: #f3cece;
+    --dark: #1c1c19;
+    --dark-2: #262622;
+    --dark-3: #33332c;
+    --shadow-sm: 0 1px 2px rgba(37,37,34,.04);
+    --shadow-md: 0 2px 4px rgba(37,37,34,.03), 0 16px 40px rgba(37,37,34,.06);
+    --shadow-lg: 0 28px 70px rgba(37,37,34,.16);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(1000px 480px at 88% -10%, rgba(255,74,33,.07), transparent 62%),
+      radial-gradient(900px 500px at -8% 26%, rgba(111,91,233,.045), transparent 60%);
+  }
+  button { font-family: inherit; color: inherit; }
+  img { max-width: 100%; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+  ::selection { background: var(--coral-soft); color: var(--ink); }
+
+  .container { width: min(1024px, calc(100% - 32px)); margin: 0 auto; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    border-bottom: 1px solid var(--line);
+    background: rgba(250,248,245,.86);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .topbar-inner { display: flex; align-items: center; gap: 26px; height: 66px; }
+  .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; }
+  .brand svg { width: 104px; height: auto; display: block; }
+  .brand .brand-tag {
+    font-size: 8.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--coral-cta); background: var(--coral-soft); border: 1px solid var(--coral-line);
+    border-radius: 999px; padding: 4px 8px;
+  }
+  .steps { display: flex; align-items: center; gap: 0; margin-left: 10px; }
+  .step { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--muted-2); font-weight: 550; white-space: nowrap; }
+  .step .sn {
+    width: 19px; height: 19px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 9px; font-weight: 750;
+    background: var(--cream-2); color: var(--muted-2);
+    border: 1px solid var(--line);
+  }
+  .step.done .sn { background: var(--green-bg); color: var(--green); border-color: var(--green-line); }
+  .step.active { color: var(--ink); font-weight: 700; }
+  .step.active .sn { background: var(--coral); color: #fff; border-color: var(--coral); }
+  .step-line { width: 26px; height: 1px; background: var(--line); margin: 0 9px; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+  .secure { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--muted); }
+  .secure svg { width: 13px; height: 13px; stroke: var(--green); fill: none; stroke-width: 1.9; }
+
+  /* ---------- page ---------- */
+  .page { padding: 26px 0 54px; }
+  .breadcrumb { display: flex; align-items: center; gap: 7px; font-size: 10.5px; color: var(--muted-2); margin-bottom: 10px; }
+  .breadcrumb a { text-decoration: none; }
+  .breadcrumb a:hover { color: var(--ink); }
+  .breadcrumb .sep { color: #cfc8bc; }
+  .page-head { display: flex; align-items: flex-start; gap: 24px; margin-bottom: 16px; }
+  .page-head h1 { margin: 0; font-size: 40px; line-height: 1.03; letter-spacing: -.045em; font-weight: 780; }
+  .page-head .sub { margin: 7px 0 0; font-size: 13px; color: var(--muted); max-width: 660px; }
+  .page-head .sub b { color: var(--ink-2); font-weight: 650; }
+  .head-badge {
+    margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 7px;
+    background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px;
+    font-size: 10px; font-weight: 650; color: var(--ink-2); box-shadow: var(--shadow-sm);
+  }
+  .head-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(23,107,71,.12); }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .layout > section { grid-column: 2; grid-row: 1; }
+  .layout > .rail { grid-column: 1; grid-row: 1; }
+
+  /* ---------- live strip ---------- */
+  .live-strip {
+    background: var(--dark); color: #f6f1e8; border-radius: 14px;
+    padding: 13px 16px; display: flex; align-items: center; gap: 13px;
+    position: relative; overflow: hidden; margin-bottom: 14px;
+  }
+  .live-strip::after {
+    content: ""; position: absolute; width: 320px; height: 320px; right: -110px; top: -190px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(255,74,33,.26), transparent 68%);
+    pointer-events: none;
+  }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #4cc38a; box-shadow: 0 0 0 4px rgba(76,195,138,.14); flex: none; }
+  .live-strip.checking .live-dot { background: #f0c063; box-shadow: 0 0 0 4px rgba(240,192,99,.14); animation: pulse 1.2s ease-in-out infinite; }
+  .live-strip.down .live-dot { background: #ff8f7a; box-shadow: 0 0 0 4px rgba(255,143,122,.14); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+  .live-copy { min-width: 0; position: relative; z-index: 1; }
+  .live-copy .lc-label { display: flex; align-items: center; gap: 7px; font-size: 8.5px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; color: #ffb7a4; }
+  .live-copy .lc-label .live-chip { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); border-radius: 999px; padding: 1px 6px; font-size: 7.5px; letter-spacing: .12em; color: #f6f1e8; }
+  .live-copy .lc-title { font-size: 12.5px; font-weight: 650; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .live-copy .lc-meta { font-family: "Cascadia Code", Consolas, monospace; font-size: 9px; color: #a9a398; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .live-actions { margin-left: auto; display: flex; align-items: center; gap: 7px; flex: none; position: relative; z-index: 1; }
+  .live-btn {
+    border: 1px solid #3e3e36; background: #262622; color: #e7e1d6; border-radius: 8px;
+    padding: 7px 10px; font-size: 10px; font-weight: 650; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; transition: 140ms ease;
+  }
+  .live-btn:hover { border-color: #6d675d; color: #fff; }
+  .live-btn svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .live-btn.pale { background: transparent; }
+
+  /* ---------- cards ---------- */
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow-sm); }
+  .card-head { display: flex; align-items: center; gap: 9px; padding: 15px 17px 12px; border-bottom: 1px solid var(--line-soft); }
+  .card-head h2 { margin: 0; font-size: 14px; font-weight: 750; letter-spacing: -.015em; }
+  .card-head .right { margin-left: auto; font-size: 9.5px; color: var(--muted-2); }
+  .mini-kicker { font-size: 8.5px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; color: var(--muted-2); }
+
+  .pick-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 14px; }
+
+  /* calendar */
+  .cal-card { display: flex; flex-direction: column; }
+  .cal-nav { display: flex; align-items: center; gap: 8px; padding: 13px 15px; border-bottom: 1px solid var(--line-soft); }
+  .cal-nav .month { font-size: 13px; font-weight: 750; letter-spacing: -.01em; }
+  .cal-nav .open-count { font-size: 9px; color: var(--muted-2); margin-left: 3px; }
+  .cal-arrows { margin-left: auto; display: flex; gap: 5px; }
+  .icon-btn {
+    width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--line);
+    background: #fff; display: grid; place-items: center; cursor: pointer; color: var(--muted);
+  }
+  .icon-btn:hover { border-color: #cfc6b8; color: var(--ink); }
+  .icon-btn:disabled { opacity: .35; cursor: default; }
+  .icon-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .cal-body { padding: 12px 15px 15px; }
+  .dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 5px; }
+  .dow span { text-align: center; font-size: 8px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-2); padding: 3px 0; }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .day {
+    position: relative; height: 42px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1px; padding: 0;
+    font-size: 11.5px; font-weight: 600; color: var(--ink-2);
+  }
+  .day:hover { border-color: var(--coral-line); background: var(--coral-soft); }
+  .day.out { color: #c9c2b6; cursor: default; }
+  .day.out:hover { background: transparent; border-color: transparent; }
+  .day.past { color: #c9c2b6; cursor: default; text-decoration: line-through; text-decoration-color: #ded7cb; }
+  .day.past:hover { background: transparent; border-color: transparent; }
+  .day.open { background: #fff; border-color: var(--line); }
+  .day.open .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--green); }
+  .day.open:hover { border-color: var(--coral); }
+  .day.selected { background: var(--coral); border-color: var(--coral); color: #fff; box-shadow: 0 4px 12px rgba(255,74,33,.25); }
+  .day.selected .dot { background: #fff; }
+  .day.selected:hover { background: var(--coral); border-color: var(--coral); }
+  .cal-foot { display: flex; align-items: center; gap: 14px; margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--line-soft); font-size: 8.5px; color: var(--muted-2); }
+  .cal-foot .key { display: inline-flex; align-items: center; gap: 5px; }
+  .cal-foot .key i { width: 7px; height: 7px; border-radius: 2px; display: inline-block; }
+  .cal-foot .key .k-open { background: #fff; border: 1px solid var(--line); }
+  .cal-foot .key .k-sel { background: var(--coral); }
+  .cal-foot .key .k-out { background: var(--cream-2); border: 1px solid var(--line); }
+
+  /* slots */
+  .slots-card { display: flex; flex-direction: column; }
+  .slots-date { padding: 13px 15px 10px; border-bottom: 1px solid var(--line-soft); }
+  .slots-date .sd-day { font-size: 12.5px; font-weight: 750; }
+  .slots-date .sd-sub { font-size: 9px; color: var(--muted-2); margin-top: 1px; }
+  .slots-list { padding: 9px 11px 11px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 306px; }
+  .slot {
+    display: flex; align-items: center; gap: 9px; width: 100%;
+    border: 1px solid var(--line); background: #fff; border-radius: 9px;
+    padding: 10px 11px; cursor: pointer; text-align: left; transition: 130ms ease;
+  }
+  .slot:hover { border-color: var(--coral); background: #fffaf8; }
+  .slot .radio { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #cfc8bc; flex: none; display: grid; place-items: center; }
+  .slot .slot-time { font-size: 11.5px; font-weight: 700; letter-spacing: -.01em; }
+  .slot .slot-end { font-size: 9px; color: var(--muted-2); margin-left: auto; white-space: nowrap; }
+  .slot .left {
+    font-size: 8px; font-weight: 700; color: var(--green); background: var(--green-bg);
+    border: 1px solid var(--green-line); border-radius: 999px; padding: 2px 6px; white-space: nowrap;
+  }
+  .slot.selected { border-color: var(--coral); background: var(--coral-soft); }
+  .slot.selected .radio { border-color: var(--coral); }
+  .slot.selected .radio::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--coral); }
+  .slot.busy { opacity: .45; cursor: not-allowed; }
+  .slots-empty { padding: 26px 16px; text-align: center; color: var(--muted-2); font-size: 10.5px; line-height: 1.5; }
+  .slots-empty svg { width: 22px; height: 22px; stroke: #c9c2b6; fill: none; stroke-width: 1.7; display: block; margin: 0 auto 8px; }
+
+  /* verification + cta */
+  .verify-bar {
+    display: flex; align-items: center; gap: 10px; margin-top: 14px;
+    border: 1px solid var(--line); background: #fff; border-radius: 11px; padding: 10px 13px;
+    font-size: 10.5px; color: var(--muted); min-height: 44px;
+  }
+  .verify-bar .vb-icon { width: 25px; height: 25px; border-radius: 7px; display: grid; place-items: center; flex: none; background: var(--cream-2); color: var(--muted); }
+  .verify-bar .vb-icon svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .verify-bar b { color: var(--ink-2); }
+  .verify-bar.verified { border-color: var(--green-line); background: var(--green-bg); color: #3d6b53; }
+  .verify-bar.verified .vb-icon { background: #fff; color: var(--green); }
+  .verify-bar.gone { border-color: var(--amber-line); background: var(--amber-bg); color: #7a5a12; }
+  .verify-bar.gone .vb-icon { background: #fff; color: var(--amber); }
+  .verify-bar.checking { border-color: var(--blue-line); background: var(--blue-bg); color: #3a5f8f; }
+  .verify-bar.checking .vb-icon { background: #fff; color: var(--blue); }
+  .verify-bar .vb-right { margin-left: auto; font-size: 9px; color: var(--muted-2); white-space: nowrap; }
+  .verify-bar.verified .vb-right { color: #4d7a63; }
+
+  .cta-row { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+  .cta-note { font-size: 9.5px; color: var(--muted-2); line-height: 1.45; max-width: 280px; }
+  .cta-note b { color: var(--ink-2); }
+  .btn {
+    border: 0; border-radius: 10px; font-weight: 700; font-size: 12px; padding: 12px 18px;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    transition: 140ms ease; text-decoration: none;
+  }
+  .btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .btn-primary { background: var(--coral); color: #fff; box-shadow: 0 6px 16px rgba(255,74,33,.22); margin-left: auto; }
+  .btn-primary:hover { background: var(--coral-cta); }
+  .btn-primary:disabled { background: #e6dfd3; color: #9c958a; box-shadow: none; cursor: not-allowed; }
+  .btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--ink-2); }
+  .btn-ghost:hover { border-color: #cfc6b8; }
+
+  /* ---------- right rail ---------- */
+  .rail { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 84px; }
+  .summary { overflow: hidden; }
+  .summary-top { display: block; padding: 0; }
+  .summary-thumb { width: 100%; aspect-ratio: 4 / 3; height: auto; border-radius: 0; overflow: hidden; background: var(--cream-2); }
+  .summary-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .summary-copy { padding: 18px 20px 14px; }
+  .summary-top .st-kicker { font-size: 8.5px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: var(--muted-2); }
+  .summary-top h3 { margin: 3px 0 0; font-size: 15px; font-weight: 750; letter-spacing: -.02em; line-height: 1.2; }
+  .summary-top .st-meta { margin-top: 3px; font-size: 10px; color: var(--muted); }
+  .experience-picker { padding: 0 20px 18px; }
+  .experience-picker label { display: block; margin-bottom: 7px; font-size: 10px; font-weight: 650; color: var(--ink-2); }
+  .experience-picker select {
+    appearance: none; width: 100%; height: 46px; border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 38px 0 13px; color: var(--ink); background: #fff;
+    font: 500 11px var(--font); cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236f6b63' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 13px center;
+  }
+  .experience-picker select:hover { border-color: #cfc6b8; }
+  .experience-picker p { margin: 6px 0 0; font-size: 9px; line-height: 1.45; color: var(--muted-2); }
+  .summary-rows { border-top: 1px solid var(--line-soft); padding: 11px 16px 13px; display: flex; flex-direction: column; gap: 9px; }
+  .srow { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; font-size: 10.5px; }
+  .srow .sr-label { color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .srow .sr-label svg { width: 12px; height: 12px; stroke: var(--muted-2); fill: none; stroke-width: 1.9; flex: none; }
+  .srow .sr-value { text-align: right; font-weight: 650; color: var(--ink-2); }
+  .srow .sr-value.empty { font-weight: 500; color: var(--muted-2); }
+  .srow .sr-value span { display: block; font-size: 8.5px; color: var(--muted-2); font-weight: 500; margin-top: 1px; }
+  .summary-total { border-top: 1px solid var(--line); padding: 12px 16px 14px; display: flex; align-items: baseline; justify-content: space-between; }
+  .summary-total .stl { font-size: 10.5px; color: var(--muted); }
+  .summary-total .stv { font-size: 20px; font-weight: 800; letter-spacing: -.03em; }
+  .summary-total .stv small { font-size: 9px; font-weight: 550; color: var(--muted-2); letter-spacing: 0; display: block; text-align: right; margin-top: -2px; }
+
+  .rail-card { padding: 14px 16px; }
+  .rail-card h4 { margin: 0 0 8px; font-size: 11.5px; font-weight: 750; display: flex; align-items: center; gap: 7px; }
+  .rail-card h4 svg { width: 14px; height: 14px; stroke: var(--coral-cta); fill: none; stroke-width: 1.9; }
+  .mini-list { display: flex; flex-direction: column; gap: 8px; }
+  .mini-item { display: flex; align-items: flex-start; gap: 8px; font-size: 10px; line-height: 1.45; color: var(--muted); }
+  .mini-item .mi-dot { width: 17px; height: 17px; border-radius: 50%; background: var(--cream-2); color: var(--muted); display: grid; place-items: center; font-size: 8px; font-weight: 800; flex: none; margin-top: 1px; }
+  .mini-item b { color: var(--ink-2); }
+
+  /* ---------- fallback ---------- */
+  .fallback { padding: 18px; display: none; }
+  .fallback.show { display: block; }
+  .fallback .fb-head { display: flex; align-items: flex-start; gap: 10px; }
+  .fallback .fb-icon { width: 30px; height: 30px; border-radius: 8px; background: var(--amber-bg); color: var(--amber); display: grid; place-items: center; flex: none; }
+  .fallback .fb-icon svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.9; }
+  .fallback h3 { margin: 1px 0 0; font-size: 12.5px; font-weight: 750; }
+  .fallback p { margin: 3px 0 0; font-size: 10px; line-height: 1.5; color: var(--muted); }
+  .fallback .fb-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .fallback .fb-note { margin-top: 10px; font-size: 9px; color: var(--muted-2); }
+
+  .footnote { margin-top: 26px; display: flex; align-items: center; gap: 8px; font-size: 9px; color: var(--muted-2); }
+  .footnote .fdot { width: 5px; height: 5px; border-radius: 50%; background: var(--coral); flex: none; }
+  .footnote b { color: var(--ink-2); }
+
+  .page:not(.availability-page) { display: none; }
+  .steps { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .availability-page { display: block !important; padding: 28px 0 56px; }
+  .availability-page .container { width: min(1120px, calc(100% - 40px)); }
+  .availability-heading { margin-bottom: 18px; }
+  .availability-heading h1 { margin: 0; font-size: clamp(30px, 4vw, 40px); line-height: 1.12; letter-spacing: -.04em; font-weight: 700; }
+  .availability-heading p { max-width: 720px; margin: 8px 0 0; color: var(--muted); font-size: 16px; }
+  .funnel-progress { display: flex; align-items: center; gap: 20px; margin: 0 0 22px; padding: 0 0 3px; overflow-x: auto; }
+  .funnel-step { display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 0; border: 0; background: transparent; color: var(--muted-2); font: inherit; font-size: 14px; white-space: nowrap; cursor: default; }
+  .funnel-step.done { color: var(--ink-2); cursor: pointer; }
+  .funnel-step-marker { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 50%; background: var(--cream-2); color: var(--muted); font-size: 12px; font-weight: 650; transition: background .15s, color .15s; }
+  .funnel-step.active { color: var(--ink); font-weight: 650; }
+  .funnel-step.active .funnel-step-marker { background: var(--coral); color: #fff; }
+  .funnel-step.done .funnel-step-marker { background: var(--coral-soft); color: var(--coral-cta); }
+  .funnel-step:focus-visible { outline: 2px solid var(--coral); outline-offset: 4px; border-radius: 4px; }
+  .availability-layout { display: grid; grid-template-columns: minmax(280px,.78fr) minmax(540px,1.22fr); align-items: start; gap: 24px; }
+  .experience-card, .availability-card { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: var(--shadow-sm); }
+  .experience-card { position: sticky; top: 88px; }
+  .experience-photo { display: block; width: 100%; aspect-ratio: 1.15; object-fit: cover; background: var(--cream-2); }
+  .experience-copy { padding: 22px; }
+  .experience-tag { display: inline-flex; border-radius: 99px; padding: 6px 11px; background: var(--coral-soft); color: var(--coral-cta); font-size: 13px; font-weight: 700; }
+  .experience-copy h2 { margin: 12px 0 7px; font-size: 27px; letter-spacing: -.03em; }
+  .experience-copy p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.6; }
+  .experience-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .experience-facts span { border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; color: var(--ink-2); font-size: 13px; }
+  .availability-card { padding: 24px; }
+  .funnel-card-head { margin-bottom: 18px; }
+  .funnel-card-head .step-kicker { color: var(--coral-cta); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  .funnel-card-head h2 { margin: 5px 0 0; font-size: 27px; line-height: 1.2; letter-spacing: -.03em; }
+  .funnel-card-head p { margin: 7px 0 0; color: var(--muted); font-size: 16px; line-height: 1.5; }
+  .booking-section + .booking-section { border-top: 1px solid var(--line-soft); margin-top: 20px; padding-top: 18px; }
+  .booking-section h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+  .section-help { margin: 5px 0 13px; color: var(--muted); font-size: 14px; }
+  .package-options { display: grid; gap: 10px; }
+  .package-price-note { margin: 10px 0 0; color: var(--muted-2); font-size: 12px; line-height: 1.45; }
+  .package-option { display: flex; align-items: flex-start; gap: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 14px; cursor: pointer; transition: border-color .15s, background .15s; }
+  .package-option:hover { border-color: #d3c8b7; }
+  .package-option.selected { border-color: var(--coral); background: var(--coral-soft); }
+  .package-option input { margin: 3px 0 0; accent-color: var(--coral-cta); }
+  .package-option-copy { flex: 1; min-width: 0; }
+  .package-option-title { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; font-weight: 700; }
+  .package-option-desc { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+  .package-option-price { white-space: nowrap; }
+  .availability-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .availability-status { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+  .availability-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted-2); }
+  .availability-status.live::before { background: var(--green); box-shadow: 0 0 0 3px var(--green-bg); }
+  .availability-status.loading::before { background: var(--amber); }
+  .availability-status.error::before { background: var(--red); }
+  .availability-meta-actions { display: flex; align-items: center; gap: 8px; }
+  .refresh-button { border: 0; background: transparent; color: var(--coral-cta); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .availability-picker { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr); gap: 12px; }
+  .picker-panel { min-width: 0; border: 1px solid var(--line); border-radius: 11px; }
+  .calendar-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--line-soft); }
+  .calendar-month { font-size: 15px; font-weight: 700; }
+  .calendar-arrows { display: flex; gap: 5px; }
+  .calendar-arrows button { width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 7px; background: #fff; cursor: pointer; }
+  .calendar-arrows button:disabled { opacity: .4; cursor: default; }
+  .calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px; padding: 9px; }
+  .calendar-grid .weekday { text-align: center; color: var(--muted-2); font-size: 12px; font-weight: 700; padding: 4px 0 6px; }
+  .calendar-day { position: relative; display: grid; place-items: center; min-width: 0; aspect-ratio: 1; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; font: inherit; font-size: 14px; cursor: pointer; }
+  .calendar-day.available::after { content: ""; position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--green); }
+  .calendar-day.available:hover { background: var(--green-bg); }
+  .calendar-day.selected { border-color: var(--coral); background: var(--coral-soft); font-weight: 750; }
+  .calendar-day.unavailable, .calendar-day.empty { color: #c9c2b6; cursor: default; }
+  .calendar-day.today { box-shadow: inset 0 0 0 1px var(--line); }
+  .slots-panel { display: flex; flex-direction: column; min-height: 254px; }
+  .slots-heading { padding: 11px 12px 9px; border-bottom: 1px solid var(--line-soft); }
+  .slots-heading strong { display: block; font-size: 15px; }
+  .slots-heading span { display: block; margin-top: 3px; color: var(--muted-2); font-size: 12px; }
+  .slots-list { display: grid; align-content: start; gap: 8px; padding: 12px; max-height: 270px; overflow: auto; }
+  .availability-slot { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 12px; text-align: left; cursor: pointer; font-size: 14px; }
+  .availability-slot:hover { border-color: var(--coral-line); }
+  .availability-slot.selected { border-color: var(--coral); background: var(--coral-soft); }
+  .availability-slot .slot-available { color: var(--green); font-size: 12px; }
+  .availability-empty { padding: 22px 12px; color: var(--muted-2); font-size: 13px; text-align: center; line-height: 1.5; }
+  .check-result { display: none; margin-top: 14px; border: 1px solid var(--line); border-radius: 9px; padding: 14px; font-size: 15px; line-height: 1.5; }
+  .check-result.show { display: block; }
+  .check-result.success { border-color: var(--green-line); background: var(--green-bg); color: var(--green); }
+  .check-result.failure { border-color: var(--amber-line); background: var(--amber-bg); color: #755214; }
+  .check-result.error { border-color: var(--red-line); background: var(--red-bg); color: var(--red); }
+  .check-button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; margin-top: 14px; border: 0; border-radius: 9px; background: var(--coral-cta); color: #fff; font: inherit; font-size: 15px; font-weight: 750; cursor: pointer; transition: background .15s, opacity .15s; }
+  .check-button:hover:not(:disabled) { background: #b93110; }
+  .check-button:disabled { opacity: .45; cursor: not-allowed; }
+  .availability-disclaimer { margin: 10px 0 0; color: var(--muted-2); font-size: 12px; text-align: center; }
+  .funnel-choice { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 15px; border: 1px solid var(--line); border-radius: 11px; background: #fff; cursor: pointer; }
+  .funnel-choice:hover { border-color: #d3c8b7; }
+  .funnel-choice.selected { border-color: var(--coral); background: var(--coral-soft); }
+  .funnel-choice input { width: 19px; height: 19px; accent-color: var(--coral); }
+  .funnel-choice strong { display: block; font-size: 16px; }
+  .funnel-choice small { display: block; margin-top: 3px; color: var(--muted); font-size: 14px; }
+  .funnel-note { margin-top: 14px; border: 1px solid var(--amber-line); border-radius: 10px; background: var(--amber-bg); padding: 14px; color: #755214; font-size: 14px; line-height: 1.5; }
+  .funnel-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+  .funnel-nav-hint { color: var(--muted-2); font-size: 12px; }
+  .funnel-nav button { min-height: 46px; }
+  .funnel-status { min-height: 64px; display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 14px; font-size: 15px; line-height: 1.45; }
+  .funnel-status.checking { background: var(--amber-bg); border-color: var(--amber-line); color: #755214; }
+  .funnel-status.available { background: var(--green-bg); border-color: var(--green-line); color: var(--green); }
+  .funnel-status.unavailable, .funnel-status.error { background: var(--red-bg); border-color: var(--red-line); color: var(--red); }
+  .funnel-status.pending { background: var(--cream-2); color: var(--muted); }
+  .status-icon { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.06); font-size: 14px; font-weight: 800; }
+  .guest-control { display: inline-flex; align-items: center; gap: 16px; border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
+  .guest-control button { width: 38px; height: 38px; border: 0; border-radius: 7px; background: var(--cream-2); color: var(--ink); font: inherit; font-size: 21px; cursor: pointer; }
+  .guest-control strong { min-width: 24px; text-align: center; font-size: 17px; }
+  @media (max-width: 900px) { .availability-layout { grid-template-columns: 1fr; } .experience-card { position: static; display: grid; grid-template-columns: minmax(200px,.8fr) minmax(0,1.2fr); } .experience-photo { height: 100%; min-height: 240px; aspect-ratio: auto; } }
+  @media (max-width: 560px) {
+    .availability-page .container { width: min(100% - 24px, 520px); }
+    .availability-page { padding-top: 22px; }
+    .availability-heading h1 { font-size: 30px; }
+    .availability-layout { gap: 14px; }
+    .availability-card { padding: 16px; }
+    .availability-picker { grid-template-columns: 1fr; }
+    .slots-panel { min-height: 160px; }
+    .calendar-day { font-size: 12px; }
+    .experience-copy { padding: 16px; }
+    .experience-copy h2 { font-size: 23px; }
+    .steps { display: none; }
+    .availability-heading p, .funnel-card-head p { font-size: 15px; }
+    .funnel-progress { justify-content: space-between; gap: 10px; }
+    .funnel-step { gap: 6px; font-size: 12px; }
+    .funnel-step-marker { width: 22px; height: 22px; }
+    .availability-card { padding: 18px; }
+    .funnel-card-head h2 { font-size: 23px; }
+    .funnel-choice strong, .package-option-title { font-size: 15px; }
+    .package-option-desc, .funnel-choice small { font-size: 14px; }
+    .package-price-note { font-size: 13px; }
+    .experience-card { display: block; }
+    .experience-photo { width: 100%; min-height: 0; aspect-ratio: 1.5; }
+    .funnel-nav-hint { display: none; }
+  }
+  @media (max-width: 360px) {
+    .funnel-progress { gap: 4px; }
+    .funnel-step { gap: 4px; font-size: 11px; }
+    .funnel-step-marker { width: 20px; height: 20px; font-size: 11px; }
+  }
+
+  /* Larger type for a customer-facing demo. */
+  body { font-size: 16px; }
+  .brand .brand-tag { font-size: 11px; }
+  .step { font-size: 13px; }
+  .secure { font-size: 13px; }
+  .breadcrumb { gap: 9px; font-size: 13px; margin-bottom: 14px; }
+  .page-head { margin-bottom: 20px; }
+  .page-head .sub { font-size: 16px; line-height: 1.55; }
+  .head-badge { font-size: 12px; }
+  .live-strip { gap: 15px; padding: 16px 18px; border-radius: 16px; }
+  .live-copy .lc-label { font-size: 12px; }
+  .live-copy .lc-label .live-chip { font-size: 11px; padding: 2px 8px; }
+  .live-copy .lc-title { font-size: 15px; }
+  .live-copy .lc-meta { font-size: 12px; }
+  .live-btn { padding: 9px 13px; font-size: 13px; }
+  .card-head { padding: 17px 19px 14px; }
+  .card-head h2 { font-size: 16px; }
+  .cal-nav { padding: 16px 18px; }
+  .cal-nav .month { font-size: 16px; }
+  .cal-nav .open-count { font-size: 12px; }
+  .icon-btn { width: 32px; height: 32px; }
+  .cal-body { padding: 16px 18px 18px; }
+  .dow span { font-size: 12px; }
+  .day { height: 48px; font-size: 14px; }
+  .cal-foot { gap: 12px; font-size: 12px; }
+  .slots-date { padding: 16px 18px 13px; }
+  .slots-date .sd-day { font-size: 16px; }
+  .slots-date .sd-sub { font-size: 12px; }
+  .slots-list { padding: 12px 14px 14px; gap: 8px; }
+  .slot { gap: 11px; padding: 12px 14px; }
+  .slot .slot-time { font-size: 14px; }
+  .slot .slot-end { font-size: 12px; }
+  .slot .left { font-size: 11px; padding: 3px 8px; }
+  .slots-empty { padding: 30px 18px; font-size: 13px; }
+  .verify-bar { min-height: 52px; gap: 12px; padding: 12px 15px; font-size: 13px; }
+  .verify-bar .vb-icon { width: 30px; height: 30px; }
+  .verify-bar .vb-right { font-size: 12px; }
+  .cta-row { gap: 16px; margin-top: 18px; }
+  .cta-note { font-size: 12px; }
+  .btn { padding: 13px 19px; font-size: 14px; }
+  .summary-top .st-kicker { font-size: 11px; }
+  .summary-top h3 { font-size: 20px; }
+  .summary-top .st-meta { font-size: 13px; }
+  .experience-picker label { font-size: 13px; }
+  .experience-picker select { height: 50px; font-size: 14px; }
+  .experience-picker p { font-size: 12px; }
+  .summary-rows { gap: 11px; padding: 14px 18px 16px; }
+  .srow { gap: 12px; font-size: 13px; }
+  .srow .sr-label svg { width: 15px; height: 15px; }
+  .srow .sr-value span { font-size: 12px; }
+  .summary-total { padding: 15px 18px 17px; }
+  .summary-total .stl { font-size: 13px; }
+  .summary-total .stv { font-size: 24px; }
+  .summary-total .stv small { font-size: 11px; }
+  .rail-card { padding: 17px 19px; }
+  .rail-card h4 { font-size: 15px; }
+  .mini-item { gap: 10px; font-size: 13px; }
+  .mini-item .mi-dot { width: 21px; height: 21px; font-size: 11px; }
+  .footnote { font-size: 12px; }
+  .fallback h3 { font-size: 16px; }
+  .fallback p { font-size: 13px; }
+  .fallback .fb-note { font-size: 11px; }
+  @media (max-width: 1023px) {
+    .live-actions { margin-left: 0; justify-content: flex-end; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="brand" href="#" aria-label="Unboxie">
+      <svg viewBox="0 0 159 33" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M12.8941 32.5023C4.28404 32.5023 0 27.5043 0 19.7342V2.64007H7.85407V19.9442C7.85407 23.3462 9.74409 25.3203 12.8941 25.3203C15.9181 25.3203 17.7662 23.3462 17.7662 19.9442V2.64007H25.6202V20.0702C25.6202 27.6303 21.5042 32.5023 12.8941 32.5023Z" fill="#FF4921"/>
+        <path d="M28.9973 32.0403V10.6201H36.5574V12.5522C37.9854 10.7881 40.0854 10.1581 42.2694 10.1581C47.4355 10.1581 50.1235 13.7702 50.1235 18.7682V32.0403H42.5634V20.5322C42.5634 18.2642 41.5134 17.0462 39.6234 17.0462C37.6494 17.0462 36.5574 18.3902 36.5574 20.5322V32.0403H28.9973Z" fill="#FF4921"/>
+        <path d="M66.92 32.5023C64.148 32.5023 62.258 31.4943 61.208 30.1083V32.0403H53.6479V2.22006H61.208V12.3422C62.384 11.1241 64.358 10.1581 67.088 10.1581C73.0101 10.1581 76.5801 14.4422 76.5801 21.3302C76.5801 28.2183 72.9681 32.5023 66.92 32.5023ZM61.04 21.3302C61.04 23.9343 62.636 25.6143 65.198 25.6143C67.508 25.6143 69.0201 23.9343 69.0201 21.3302C69.0201 18.7262 67.508 17.0462 65.198 17.0462C62.636 17.0462 61.04 18.7262 61.04 21.3302Z" fill="#FF4921"/>
+        <path d="M90.2391 32.5023C83.183 32.5023 78.689 27.8823 78.689 21.3302C78.689 14.7782 83.183 10.1581 90.2391 10.1581C97.2952 10.1581 101.789 14.7782 101.789 21.3302C101.789 27.8823 97.2952 32.5023 90.2391 32.5023ZM86.2911 21.3302C86.2911 23.9343 87.8031 25.6143 90.2391 25.6143C92.6751 25.6143 94.2291 23.9343 94.2291 21.3302C94.2291 18.7262 92.6751 17.0462 90.2391 17.0462C87.8031 17.0462 86.2911 18.7262 86.2911 21.3302Z" fill="#FF4921"/>
+        <path d="M101.219 32.0403L108.233 21.0362L101.261 10.6201H109.745L112.895 15.7022L115.919 10.6201H124.277L117.179 21.2462L124.109 32.0403H115.709L112.559 26.7483L109.535 32.0403H101.219Z" fill="#FF4921"/>
+        <path d="M125.877 32.0403V10.6201H133.437V32.0403H125.877ZM125.373 4.65608C125.373 2.30406 127.179 0.498047 129.657 0.498047C132.135 0.498047 133.941 2.30406 133.941 4.65608C133.941 7.0921 132.135 8.89812 129.657 8.89812C127.179 8.89812 125.373 7.0921 125.373 4.65608Z" fill="#FF4921"/>
+        <path d="M147.826 32.5023C140.769 32.5023 136.275 27.9663 136.275 21.3302C136.275 14.7782 140.769 10.1581 147.784 10.1581C154.966 10.1581 159.502 14.7362 158.956 23.4302H143.667C144.255 25.3623 145.81 26.2863 147.91 26.2863C149.59 26.2863 150.724 25.6983 151.27 24.8583H158.704C157.696 29.4363 153.706 32.5023 147.826 32.5023ZM143.793 18.7682H151.396C150.976 17.0462 149.632 16.2062 147.826 16.2062C145.894 16.2062 144.465 17.0042 143.793 18.7682Z" fill="#FF4921"/>
+      </svg>
+      <span class="brand-tag">Live demo</span>
+    </a>
+
+    <div class="steps" aria-label="Availability source">Deja Vu · Wuse 2</div>
+
+    <div class="topbar-right">
+      <span class="secure">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        Availability check only
+      </span>
+    </div>
+  </div>
+</header>
+
+<main class="page availability-page">
+  <div class="container">
+    <div class="breadcrumb"><a href="https://www.unboxie.ai/">Experiences</a><span class="sep">/</span><span>Private cinema</span></div>
+    <div class="availability-heading">
+      <h1>Book a cinema experience</h1>
+      <p>Choose your cinema package and session to check the latest Deja Vu availability here.</p>
+    </div>
+    <div class="availability-layout">
+      <article class="experience-card">
+        <img class="experience-photo" src="IMG_6014.jpg" alt="A couple enjoying a private cinema experience" />
+        <div class="experience-copy">
+          <span class="experience-tag">Private cinema</span>
+          <h2>A movie night to remember</h2>
+          <p>Choose a private screening package, then select a date and session. We check the latest availability from Deja Vu Cinemas so you can see the result here.</p>
+          <div class="experience-facts"><span>Deja Vu, Wuse 2</span><span>Live availability check</span></div>
+        </div>
+      </article>
+      <section class="availability-card" aria-label="Cinema availability steps">
+        <header class="funnel-card-head">
+          <h2 id="stepTitle">Choose an experience</h2>
+          <p id="stepDescription"></p>
+        </header>
+        <nav class="funnel-progress" id="funnelProgress" aria-label="Booking steps"></nav>
+        <div id="stepContent"></div>
+        <div class="funnel-nav" id="funnelNav">
+          <button class="btn btn-ghost" id="backStep" type="button">Back</button>
+          <span class="funnel-nav-hint" id="navHint"></span>
+          <button class="btn btn-primary" id="nextStep" type="button">Continue</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+
+
+<script>
+(function () {
+  'use strict';
+
+  const SERVICES = {
+    1: { package: 'The Movie Treat', price: 27000, guests: 3, description: 'A private movie experience for three, with popcorn and a complimentary Unboxie gift.' },
+    33: { package: "Couple's Birthday Escape", price: 125775, guests: 2, description: 'A private cinema session for two, made for a birthday or special occasion.' },
+    7: { package: 'Premium Movie Night', price: 98700, guests: 2, description: 'A premium private movie night for two.' },
+    24: { package: 'Weekday Watch & Save', price: 21000, guests: 2, description: 'A weekday private cinema session for two.' }
+  };
+  const SERVICE_ORDER = [1, 33, 7, 24];
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const STEPS = ['Experience', 'Package', 'Availability'];
+  const state = {
+    step: 0,
+    serviceId: 1,
+    guests: SERVICES[1].guests,
+    date: null,
+    time: null,
+    data: null,
+    loading: false,
+    loadId: 0,
+    checking: false,
+    verifyId: 0,
+    verdict: null,
+    checkMessage: '',
+    viewMonth: null
+  };
+  const $ = (id) => document.getElementById(id);
+  const money = (value) => '₦' + Number(value).toLocaleString('en-US');
+  const pad = (value) => String(value).padStart(2, '0');
+  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+  const dateFromISO = (value) => {
+    const [year, month, day] = value.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  };
+  const monthKey = (value) => {
+    const [year, month] = value.split('-').map(Number);
+    return year * 12 + month - 1;
+  };
+  const formatDate = (value, options) => dateFromISO(value).toLocaleDateString('en-GB', options || {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  });
+  const formatTime = (value) => {
+    const [hour, minute] = String(value).slice(0, 5).split(':').map(Number);
+    return `${hour % 12 || 12}:${pad(minute)} ${hour >= 12 ? 'PM' : 'AM'}`;
+  };
+  const service = () => SERVICES[state.serviceId];
+  const dayMap = () => new Map((state.data?.days || []).map((day) => [day.date, day]));
+
+  async function api(path, body) {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    let json;
+    try { json = await response.json(); }
+    catch (_error) { throw new Error('The availability service returned an unreadable response.'); }
+    if (!response.ok || !json.ok) throw new Error(json.message || 'Could not load live availability.');
+    return json;
+  }
+
+  function setStep(step) {
+    if (step < 0 || step > 2 || step === state.step) return;
+    state.step = step;
+    render();
+    if (step === 2 && !state.data && !state.loading) loadAvailability(true);
+  }
+
+  function renderProgress() {
+    $('funnelProgress').innerHTML = STEPS.map((label, index) => {
+      const stateClass = index === state.step ? 'active' : index < state.step ? 'done' : '';
+      const marker = index < state.step ? '✓' : index + 1;
+      return `<button type="button" class="funnel-step ${stateClass}" data-step="${index}" ${index < state.step ? 'aria-label="Return to ' + label + '"' : 'aria-label="Step ' + (index + 1) + ': ' + label + '"'} ${index < state.step ? '' : 'disabled'}>
+        <span class="funnel-step-marker">${marker}</span><span>${label}</span>
+      </button>`;
+    }).join('');
+    $('funnelProgress').querySelectorAll('[data-step]').forEach((button) => {
+      button.addEventListener('click', () => setStep(Number(button.dataset.step)));
+    });
+  }
+
+  function renderPackageOptions() {
+    return SERVICE_ORDER.map((id) => {
+      const item = SERVICES[id];
+      return `<label class="package-option ${Number(id) === state.serviceId ? 'selected' : ''}">
+        <input type="radio" name="cinemaPackage" value="${id}" ${Number(id) === state.serviceId ? 'checked' : ''}>
+        <span class="package-option-copy">
+          <span class="package-option-title"><span>${escapeHtml(item.package)}</span><span class="package-option-price">${money(item.price)}</span></span>
+          <span class="package-option-desc">${escapeHtml(item.description)}</span>
+        </span>
+      </label>`;
+    }).join('');
+  }
+
+  function renderCalendar() {
+    const weekdayNames = ['M','T','W','T','F','S','S'];
+    const weekdays = weekdayNames.map((day) => `<span class="weekday">${day}</span>`).join('');
+    if (!state.data || !state.viewMonth) {
+      $('calendarMonth').textContent = state.loading ? 'Checking availability…' : 'Calendar unavailable';
+      $('calendarGrid').innerHTML = weekdays;
+      $('previousMonth').disabled = true;
+      $('followingMonth').disabled = true;
+      return;
+    }
+
+    const { year, month } = state.viewMonth;
+    $('calendarMonth').textContent = `${MONTHS[month]} ${year}`;
+    const first = new Date(year, month, 1);
+    const offset = (first.getDay() + 6) % 7;
+    const monthDays = new Date(year, month + 1, 0).getDate();
+    const today = state.data.today || new Date().toISOString().slice(0, 10);
+    const dates = dayMap();
+    let days = weekdays;
+    for (let i = 0; i < offset; i += 1) days += '<span class="calendar-day empty"></span>';
+    for (let dayNumber = 1; dayNumber <= monthDays; dayNumber += 1) {
+      const value = `${year}-${pad(month + 1)}-${pad(dayNumber)}`;
+      const venueDay = dates.get(value);
+      const available = !!(venueDay && venueDay.slots && venueDay.slots.length && value >= today);
+      const classes = ['calendar-day', available ? 'available' : 'unavailable',
+        value === state.date ? 'selected' : '', value === today ? 'today' : ''].filter(Boolean).join(' ');
+      days += `<button type="button" class="${classes}" data-date="${value}" ${available ? '' : 'disabled'} aria-label="${formatDate(value, { weekday:'long', day:'numeric', month:'long' })}${available ? ', available' : ', unavailable'}">${dayNumber}</button>`;
+    }
+    $('calendarGrid').innerHTML = days;
+    $('calendarGrid').querySelectorAll('[data-date]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.date = button.dataset.date;
+        state.time = null;
+        state.checking = false;
+        state.verdict = null;
+        state.checkMessage = '';
+        state.verifyId += 1;
+        render();
+      });
+    });
+    const range = state.data.days.length
+      ? { first: monthKey(state.data.days[0].date), last: monthKey(state.data.days[state.data.days.length - 1].date) }
+      : null;
+    const currentKey = year * 12 + month;
+    $('previousMonth').disabled = !range || currentKey <= range.first;
+    $('followingMonth').disabled = !range || currentKey >= range.last;
+  }
+
+  function renderSlots() {
+    const day = state.date ? dayMap().get(state.date) : null;
+    $('slotsDate').textContent = state.date ? formatDate(state.date, { weekday:'short', day:'numeric', month:'short' }) : 'Select a date';
+    $('slotsSubtitle').textContent = day ? `${day.slots.length} session${day.slots.length === 1 ? '' : 's'} listed by Deja Vu` : 'Live sessions from Deja Vu';
+    if (!day || !day.slots.length) {
+      const message = !state.date
+        ? 'Choose an available date to see its session times.'
+        : state.loading
+          ? 'Loading live sessions…'
+          : state.data
+            ? 'No sessions are listed for this date.'
+            : 'Live sessions could not be loaded. Refresh to try again.';
+      $('availabilitySlots').innerHTML = `<div class="availability-empty">${message}</div>`;
+      return;
+    }
+    $('availabilitySlots').innerHTML = day.slots.map((slot) => `
+      <button type="button" class="availability-slot ${slot.start === state.time ? 'selected' : ''}" data-time="${escapeHtml(slot.start)}">
+        <span>${escapeHtml(formatTime(slot.start))}${slot.end ? ` – ${escapeHtml(formatTime(slot.end))}` : ''}</span><span class="slot-available">Check live</span>
+      </button>`).join('');
+    $('availabilitySlots').querySelectorAll('[data-time]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.time = button.dataset.time;
+        state.checking = false;
+        state.verdict = null;
+        state.checkMessage = '';
+        render();
+        verifySelected();
+      });
+    });
+  }
+
+  function statusMarkup() {
+    const status = (kind, message, icon) => `<div class="funnel-status ${kind}" role="status" aria-live="polite"><span class="status-icon">${icon}</span><span>${escapeHtml(message)}</span></div>`;
+    if (state.checking) return status('checking', 'Checking this session with Deja Vu now…', '…');
+    if (state.verdict === 'available') return status('available', state.checkMessage, '✓');
+    if (state.verdict === 'gone') return status('unavailable', state.checkMessage, '!');
+    if (state.verdict === 'error') return status('error', state.checkMessage, '!');
+    if (!state.date || !state.time) return status('pending', 'Select a date and session to check availability automatically.', 'i');
+    return status('pending', 'Your selected session will be checked with the cinema.', 'i');
+  }
+
+  function renderStep() {
+    const titles = [
+      ['Choose an experience', 'Select the experience you want to gift or enjoy.'],
+      ['Choose your package', 'Pick the cinema package that suits the occasion.'],
+      ['Choose a date and time', 'Choose a session and we will automatically check it with Deja Vu.']
+    ];
+    $('stepTitle').textContent = titles[state.step][0];
+    $('stepDescription').textContent = titles[state.step][1];
+    const content = $('stepContent');
+
+    if (state.step === 0) {
+      content.innerHTML = `
+        <div class="funnel-choice selected">
+          <span><strong>Private cinema</strong><small>Live date and time checks for Deja Vu Wuse 2, Abuja.</small></span>
+        </div>
+        <div class="funnel-note">Live availability is currently connected for Deja Vu Wuse 2. Gwarimpa and other experience types are not offered here because this demo cannot check their live availability.</div>`;
+    } else if (state.step === 1) {
+      content.innerHTML = `<div class="package-options">${renderPackageOptions()}</div>
+        <p class="package-price-note">Package prices are from the Unboxie experience listing. The live Deja Vu check confirms date/time availability only; it does not reserve a session.</p>`;
+      content.querySelectorAll('input[name="cinemaPackage"]').forEach((input) => {
+        input.addEventListener('change', () => {
+          state.serviceId = Number(input.value);
+          state.guests = service().guests;
+          state.date = null;
+          state.time = null;
+          state.data = null;
+          state.viewMonth = null;
+          state.loading = false;
+          state.checking = false;
+          state.verdict = null;
+          state.checkMessage = '';
+          state.loadId += 1;
+          state.verifyId += 1;
+          render();
+        });
+      });
+    } else if (state.step === 2) {
+      content.innerHTML = `
+        <div class="package-price-note"><strong>${escapeHtml(service().package)}</strong> · ${service().guests} included · ${money(service().price)}</div>
+        <div class="availability-meta">
+          <div><h2>Deja Vu · Wuse 2</h2><p class="section-help">Only dates and times returned by the live venue feed are shown.</p></div>
+          <div class="availability-meta-actions"><span class="availability-status ${state.loading ? 'loading' : state.data ? 'live' : 'error'}">${state.loading ? 'Connecting…' : state.data ? 'Live calendar' : 'Unavailable'}</span><button class="refresh-button" id="refreshAvailability" type="button">Refresh</button></div>
+        </div>
+        <div class="availability-picker">
+          <div class="picker-panel"><div class="calendar-head"><span class="calendar-month" id="calendarMonth">Availability calendar</span>
+            <div class="calendar-arrows"><button type="button" id="previousMonth" aria-label="Previous month">‹</button><button type="button" id="followingMonth" aria-label="Next month">›</button></div>
+          </div><div class="calendar-grid" id="calendarGrid"></div></div>
+          <div class="picker-panel slots-panel"><div class="slots-heading"><strong id="slotsDate">Select a date</strong><span id="slotsSubtitle">Live sessions from Deja Vu</span></div>
+            <div class="slots-list" id="availabilitySlots"></div></div>
+        </div>
+        <div class="booking-section">
+          <h2>Number of guests</h2><p class="section-help">Adjust the guest count for your plans; it does not change package availability.</p>
+          <div class="guest-control"><button type="button" id="guestMinus" aria-label="Remove one guest">−</button><strong id="guestCount">${state.guests}</strong><button type="button" id="guestPlus" aria-label="Add one guest">+</button></div>
+        </div>
+        <div id="availabilityResult">${statusMarkup()}</div>
+        <p class="availability-disclaimer">A successful check means the session is currently listed. It does not reserve or book it.</p>`;
+      renderCalendar();
+      renderSlots();
+      $('previousMonth').addEventListener('click', () => moveMonth(-1));
+      $('followingMonth').addEventListener('click', () => moveMonth(1));
+      $('refreshAvailability').addEventListener('click', () => loadAvailability(true));
+      $('guestMinus').addEventListener('click', () => changeGuests(-1));
+      $('guestPlus').addEventListener('click', () => changeGuests(1));
+    }
+    renderNav();
+  }
+
+  function renderNav() {
+    const back = $('backStep');
+    const next = $('nextStep');
+    back.disabled = state.step === 0;
+    back.style.visibility = state.step === 0 ? 'hidden' : 'visible';
+    next.textContent = state.step === 2 ? 'Start over' : 'Continue';
+    next.disabled = !canContinue();
+    $('navHint').textContent = state.step === 2 && state.checking ? 'Checking selected session…' : '';
+  }
+
+  function canContinue() {
+    if (state.step === 2) return !!(state.date && state.verdict && !state.checking);
+    return true;
+  }
+
+  function render() {
+    renderProgress();
+    renderStep();
+    renderNav();
+  }
+
+  function changeGuests(amount) {
+    state.guests = Math.min(12, Math.max(1, state.guests + amount));
+    $('guestCount').textContent = state.guests;
+    renderNav();
+  }
+
+  function moveMonth(amount) {
+    if (!state.viewMonth) return;
+    const date = new Date(state.viewMonth.year, state.viewMonth.month + amount, 1);
+    state.viewMonth = { year: date.getFullYear(), month: date.getMonth() };
+    renderCalendar();
+  }
+
+  async function loadAvailability(refresh) {
+    const requestId = ++state.loadId;
+    state.verifyId += 1;
+    state.checking = false;
+    state.verdict = null;
+    state.checkMessage = '';
+    state.loading = true;
+    render();
+    try {
+      const data = await api('/api/availability', { serviceId: state.serviceId, refresh: !!refresh });
+      if (requestId !== state.loadId) return;
+      state.data = data;
+      state.loading = false;
+      const firstDate = (data.days || []).find((day) => day.slots && day.slots.length);
+      if (firstDate) {
+        const [year, month] = firstDate.date.split('-').map(Number);
+        state.viewMonth = { year, month: month - 1 };
+      }
+      const currentDay = state.date && dayMap().get(state.date);
+      if (state.time) {
+        if (!(currentDay && currentDay.slots.some((slot) => slot.start === state.time))) {
+          state.verdict = 'gone';
+          state.checkMessage = 'This session is no longer listed. Choose another available time.';
+          state.time = null;
+        } else {
+          state.verdict = null;
+          state.checkMessage = '';
+        }
+      }
+    } catch (error) {
+      if (requestId !== state.loadId) return;
+      state.loading = false;
+      state.data = null;
+      state.verdict = 'error';
+      state.checkMessage = error.message;
+    }
+    render();
+    if (state.step === 2 && state.date && state.time && state.verdict === null) verifySelected();
+  }
+
+  async function verifySelected() {
+    if (!state.date || !state.time) return;
+    const requestId = ++state.verifyId;
+    const date = state.date;
+    const time = state.time;
+    state.checking = true;
+    state.verdict = null;
+    state.checkMessage = '';
+    renderAvailabilityStatus();
+    renderNav();
+    try {
+      const data = await api('/api/verify', { serviceId: state.serviceId, date, time });
+      if (requestId !== state.verifyId || date !== state.date || time !== state.time) return;
+      state.checking = false;
+      state.data = data;
+      if (data.verdict === 'available') {
+        state.verdict = 'available';
+        const checkedAt = new Date(data.checkedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        state.checkMessage = `Available now — Deja Vu listed this session at ${checkedAt}. It is not reserved.`;
+      } else {
+        state.verdict = 'gone';
+        state.checkMessage = 'This session is no longer available. Choose another time; it will be checked automatically.';
+        state.time = null;
+      }
+    } catch (error) {
+      if (requestId !== state.verifyId) return;
+      state.checking = false;
+      state.verdict = 'error';
+      state.checkMessage = error.message;
+    }
+    renderAvailabilityStatus();
+    if (state.step === 2) {
+      renderCalendar();
+      renderSlots();
+    }
+    renderNav();
+  }
+
+  function renderAvailabilityStatus() {
+    const result = $('availabilityResult');
+    if (result) result.innerHTML = statusMarkup();
+  }
+
+  function resetFlow() {
+    state.step = 0;
+    state.serviceId = 1;
+    state.guests = SERVICES[1].guests;
+    state.date = null;
+    state.time = null;
+    state.verdict = null;
+    state.checkMessage = '';
+    state.data = null;
+    state.loading = false;
+    state.checking = false;
+    state.viewMonth = null;
+    state.loadId += 1;
+    state.verifyId += 1;
+    render();
+  }
+
+  $('backStep').addEventListener('click', () => setStep(state.step - 1));
+  $('nextStep').addEventListener('click', () => {
+    if (state.step === 2) {
+      resetFlow();
+      return;
+    }
+    setStep(state.step + 1);
+  });
+  render();
+})();
+</script>
+
+</body>
+</html>
