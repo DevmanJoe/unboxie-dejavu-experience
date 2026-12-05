@@ -356,8 +356,6 @@
   .funnel-card-head .step-kicker { color: var(--coral-cta); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
   .funnel-card-head h2 { margin: 5px 0 0; font-size: 27px; line-height: 1.2; letter-spacing: -.03em; }
   .funnel-card-head p { margin: 7px 0 0; color: var(--muted); font-size: 16px; line-height: 1.5; }
-  .booking-section + .booking-section { border-top: 1px solid var(--line-soft); margin-top: 20px; padding-top: 18px; }
-  .booking-section h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
   .section-help { margin: 5px 0 13px; color: var(--muted); font-size: 14px; }
   .package-options { display: grid; gap: 10px; }
   .package-price-note { margin: 10px 0 0; color: var(--muted-2); font-size: 12px; line-height: 1.45; }
@@ -388,7 +386,6 @@
   .calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px; padding: 9px; }
   .calendar-grid .weekday { text-align: center; color: var(--muted-2); font-size: 12px; font-weight: 700; padding: 4px 0 6px; }
   .calendar-day { position: relative; display: grid; place-items: center; min-width: 0; aspect-ratio: 1; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; font: inherit; font-size: 14px; cursor: pointer; }
-  .calendar-day.available::after { content: ""; position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--green); }
   .calendar-day.available:hover { background: var(--green-bg); }
   .calendar-day.selected { border-color: var(--coral); background: var(--coral-soft); font-weight: 750; }
   .calendar-day.unavailable, .calendar-day.empty { color: #c9c2b6; cursor: default; }
@@ -428,9 +425,6 @@
   .funnel-status.unavailable, .funnel-status.error { background: var(--red-bg); border-color: var(--red-line); color: var(--red); }
   .funnel-status.pending { background: var(--cream-2); color: var(--muted); }
   .status-icon { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.06); font-size: 14px; font-weight: 800; }
-  .guest-control { display: inline-flex; align-items: center; gap: 16px; border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
-  .guest-control button { width: 38px; height: 38px; border: 0; border-radius: 7px; background: var(--cream-2); color: var(--ink); font: inherit; font-size: 21px; cursor: pointer; }
-  .guest-control strong { min-width: 24px; text-align: center; font-size: 17px; }
   @media (max-width: 900px) { .availability-layout { grid-template-columns: 1fr; } .experience-card { position: static; display: grid; grid-template-columns: minmax(200px,.8fr) minmax(0,1.2fr); } .experience-photo { height: 100%; min-height: 240px; aspect-ratio: auto; } }
   @media (max-width: 560px) {
     .availability-page .container { width: min(100% - 24px, 520px); }
@@ -610,7 +604,6 @@
   const state = {
     step: 0,
     serviceId: 1,
-    guests: SERVICES[1].guests,
     date: null,
     time: null,
     data: null,
@@ -822,7 +815,6 @@
       content.querySelectorAll('input[name="cinemaPackage"]').forEach((input) => {
         input.addEventListener('change', () => {
           state.serviceId = Number(input.value);
-          state.guests = service().guests;
           state.date = null;
           state.time = null;
           state.data = null;
@@ -850,10 +842,6 @@
           <div class="picker-panel slots-panel"><div class="slots-heading"><strong id="slotsDate">Select a date</strong><span id="slotsSubtitle">Sample session times</span></div>
             <div class="slots-list" id="availabilitySlots"></div></div>
         </div>
-        <div class="booking-section">
-          <h2>Number of guests</h2><p class="section-help">Adjust the guest count for your plans; it does not change package availability.</p>
-          <div class="guest-control"><button type="button" id="guestMinus" aria-label="Remove one guest">−</button><strong id="guestCount">${state.guests}</strong><button type="button" id="guestPlus" aria-label="Add one guest">+</button></div>
-        </div>
         <div id="availabilityResult">${statusMarkup()}</div>
         <p class="availability-disclaimer">Sample results only. This demo does not check live inventory or reserve a session.</p>`;
       renderCalendar();
@@ -861,8 +849,6 @@
       $('previousMonth').addEventListener('click', () => moveMonth(-1));
       $('followingMonth').addEventListener('click', () => moveMonth(1));
       $('refreshAvailability').addEventListener('click', () => loadAvailability(true));
-      $('guestMinus').addEventListener('click', () => changeGuests(-1));
-      $('guestPlus').addEventListener('click', () => changeGuests(1));
     }
     renderNav();
   }
@@ -885,12 +871,6 @@
   function render() {
     renderProgress();
     renderStep();
-    renderNav();
-  }
-
-  function changeGuests(amount) {
-    state.guests = Math.min(12, Math.max(1, state.guests + amount));
-    $('guestCount').textContent = state.guests;
     renderNav();
   }
 
@@ -972,7 +952,6 @@
   function resetFlow() {
     state.step = 0;
     state.serviceId = 1;
-    state.guests = SERVICES[1].guests;
     state.date = null;
     state.time = null;
     state.verdict = null;
