@@ -375,6 +375,7 @@
   .availability-status.live::before { background: var(--green); box-shadow: 0 0 0 3px var(--green-bg); }
   .availability-status.loading::before { background: var(--amber); }
   .availability-status.error::before { background: var(--red); }
+  .availability-status.demo::before { background: var(--blue); box-shadow: 0 0 0 3px var(--blue-bg); }
   .availability-meta-actions { display: flex; align-items: center; gap: 8px; }
   .refresh-button { border: 0; background: transparent; color: var(--coral-cta); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
   .availability-picker { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr); gap: 12px; }
@@ -562,7 +563,7 @@
     <div class="breadcrumb"><a href="https://www.unboxie.ai/">Experiences</a><span class="sep">/</span><span>Private cinema</span></div>
     <div class="availability-heading">
       <h1>Book a cinema experience</h1>
-      <p>Choose your cinema package and session to check the latest Deja Vu availability here.</p>
+      <p>Explore sample dates and sessions. Availability shown here is illustrative and is not connected to Deja Vu.</p>
     </div>
     <div class="availability-layout">
       <article class="experience-card">
@@ -570,8 +571,8 @@
         <div class="experience-copy">
           <span class="experience-tag">Private cinema</span>
           <h2>A movie night to remember</h2>
-          <p>Choose a private screening package, then select a date and session. We check the latest availability from Deja Vu Cinemas so you can see the result here.</p>
-          <div class="experience-facts"><span>Deja Vu, Wuse 2</span><span>Live availability check</span></div>
+          <p>Choose a private screening package, then select a sample date and session to preview how an availability check appears.</p>
+          <div class="experience-facts"><span>Deja Vu, Wuse 2</span><span>Sample availability · not live</span></div>
         </div>
       </article>
       <section class="availability-card" aria-label="Cinema availability steps">
@@ -643,19 +644,38 @@
     return `${hour % 12 || 12}:${pad(minute)} ${hour >= 12 ? 'PM' : 'AM'}`;
   };
   const service = () => SERVICES[state.serviceId];
+  const toISODate = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   const dayMap = () => new Map((state.data?.days || []).map((day) => [day.date, day]));
 
-  async function api(path, body) {
-    const response = await fetch(path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
-    let json;
-    try { json = await response.json(); }
-    catch (_error) { throw new Error('The availability service returned an unreadable response.'); }
-    if (!response.ok || !json.ok) throw new Error(json.message || 'Could not load live availability.');
-    return json;
+  function createSampleAvailability(serviceId) {
+    const todayDate = new Date();
+    todayDate.setHours(0, 0, 0, 0);
+    const today = toISODate(todayDate);
+    const days = [];
+    for (let offset = 0; offset < 45; offset += 1) {
+      const date = new Date(todayDate);
+      date.setDate(date.getDate() + offset);
+      const weekday = date.getDay();
+      const dateKey = toISODate(date);
+      const isWeekdayPackage = Number(serviceId) === 24;
+      const starts = weekday === 0 || (isWeekdayPackage && weekday === 6)
+        ? []
+        : weekday === 5 || weekday === 6
+          ? ['12:00', '15:00', '18:00', '20:30']
+          : ['13:00', '16:00', '19:00'];
+      days.push({
+        date: dateKey,
+        slots: starts.map((start) => {
+          const [hour, minute] = start.split(':').map(Number);
+          const end = new Date(2000, 0, 1, hour, minute + 90);
+          return {
+            start,
+            end: `${pad(end.getHours())}:${pad(end.getMinutes())}`
+          };
+        })
+      });
+    }
+    return { ok: true, source: 'demo', today, days };
   }
 
   function setStep(step) {
@@ -742,21 +762,21 @@
   function renderSlots() {
     const day = state.date ? dayMap().get(state.date) : null;
     $('slotsDate').textContent = state.date ? formatDate(state.date, { weekday:'short', day:'numeric', month:'short' }) : 'Select a date';
-    $('slotsSubtitle').textContent = day ? `${day.slots.length} session${day.slots.length === 1 ? '' : 's'} listed by Deja Vu` : 'Live sessions from Deja Vu';
+    $('slotsSubtitle').textContent = day ? `${day.slots.length} sample session${day.slots.length === 1 ? '' : 's'}` : 'Sample session times';
     if (!day || !day.slots.length) {
       const message = !state.date
         ? 'Choose an available date to see its session times.'
         : state.loading
-          ? 'Loading live sessions…'
+          ? 'Loading sample sessions…'
           : state.data
-            ? 'No sessions are listed for this date.'
-            : 'Live sessions could not be loaded. Refresh to try again.';
+          ? 'No sample sessions are shown for this date.'
+          : 'Sample sessions are unavailable. Reload the sample calendar.';
       $('availabilitySlots').innerHTML = `<div class="availability-empty">${message}</div>`;
       return;
     }
     $('availabilitySlots').innerHTML = day.slots.map((slot) => `
       <button type="button" class="availability-slot ${slot.start === state.time ? 'selected' : ''}" data-time="${escapeHtml(slot.start)}">
-        <span>${escapeHtml(formatTime(slot.start))}${slot.end ? ` – ${escapeHtml(formatTime(slot.end))}` : ''}</span><span class="slot-available">Check live</span>
+        <span>${escapeHtml(formatTime(slot.start))}${slot.end ? ` – ${escapeHtml(formatTime(slot.end))}` : ''}</span><span class="slot-available">Available · sample</span>
       </button>`).join('');
     $('availabilitySlots').querySelectorAll('[data-time]').forEach((button) => {
       button.addEventListener('click', () => {
@@ -772,19 +792,19 @@
 
   function statusMarkup() {
     const status = (kind, message, icon) => `<div class="funnel-status ${kind}" role="status" aria-live="polite"><span class="status-icon">${icon}</span><span>${escapeHtml(message)}</span></div>`;
-    if (state.checking) return status('checking', 'Checking this session with Deja Vu now…', '…');
+    if (state.checking) return status('checking', 'Checking the sample session…', '…');
     if (state.verdict === 'available') return status('available', state.checkMessage, '✓');
     if (state.verdict === 'gone') return status('unavailable', state.checkMessage, '!');
     if (state.verdict === 'error') return status('error', state.checkMessage, '!');
-    if (!state.date || !state.time) return status('pending', 'Select a date and session to check availability automatically.', 'i');
-    return status('pending', 'Your selected session will be checked with the cinema.', 'i');
+    if (!state.date || !state.time) return status('pending', 'Select a sample date and session to preview the availability result.', 'i');
+    return status('pending', 'Your sample session will be checked automatically.', 'i');
   }
 
   function renderStep() {
     const titles = [
       ['Choose an experience', 'Select the experience you want to gift or enjoy.'],
       ['Choose your package', 'Pick the cinema package that suits the occasion.'],
-      ['Choose a date and time', 'Choose a session and we will automatically check it with Deja Vu.']
+      ['Choose a date and time', 'Choose a sample session to preview the availability result.']
     ];
     $('stepTitle').textContent = titles[state.step][0];
     $('stepDescription').textContent = titles[state.step][1];
@@ -793,12 +813,12 @@
     if (state.step === 0) {
       content.innerHTML = `
         <div class="funnel-choice selected">
-          <span><strong>Private cinema</strong><small>Live date and time checks for Deja Vu Wuse 2, Abuja.</small></span>
+          <span><strong>Private cinema</strong><small>Preview sample dates and times for Deja Vu Wuse 2, Abuja.</small></span>
         </div>
-        <div class="funnel-note">Live availability is currently connected for Deja Vu Wuse 2. Gwarimpa and other experience types are not offered here because this demo cannot check their live availability.</div>`;
+        <div class="funnel-note">Demo only: the dates, sessions, and results are sample data. They do not reflect Deja Vu’s live availability or create a booking.</div>`;
     } else if (state.step === 1) {
       content.innerHTML = `<div class="package-options">${renderPackageOptions()}</div>
-        <p class="package-price-note">Package prices are from the Unboxie experience listing. The live Deja Vu check confirms date/time availability only; it does not reserve a session.</p>`;
+        <p class="package-price-note">Package prices are from the Unboxie experience listing. The calendar uses sample data to demonstrate the date and time selection flow.</p>`;
       content.querySelectorAll('input[name="cinemaPackage"]').forEach((input) => {
         input.addEventListener('change', () => {
           state.serviceId = Number(input.value);
@@ -820,14 +840,14 @@
       content.innerHTML = `
         <div class="package-price-note"><strong>${escapeHtml(service().package)}</strong> · ${service().guests} included · ${money(service().price)}</div>
         <div class="availability-meta">
-          <div><h2>Deja Vu · Wuse 2</h2><p class="section-help">Only dates and times returned by the live venue feed are shown.</p></div>
-          <div class="availability-meta-actions"><span class="availability-status ${state.loading ? 'loading' : state.data ? 'live' : 'error'}">${state.loading ? 'Connecting…' : state.data ? 'Live calendar' : 'Unavailable'}</span><button class="refresh-button" id="refreshAvailability" type="button">Refresh</button></div>
+          <div><h2>Deja Vu · Wuse 2</h2><p class="section-help">Sample dates and sessions · not live venue availability</p></div>
+          <div class="availability-meta-actions"><span class="availability-status ${state.loading ? 'loading' : state.data ? 'demo' : 'error'}">${state.loading ? 'Loading sample…' : state.data ? 'Demo data' : 'Unavailable'}</span><button class="refresh-button" id="refreshAvailability" type="button">Reload sample</button></div>
         </div>
         <div class="availability-picker">
           <div class="picker-panel"><div class="calendar-head"><span class="calendar-month" id="calendarMonth">Availability calendar</span>
             <div class="calendar-arrows"><button type="button" id="previousMonth" aria-label="Previous month">‹</button><button type="button" id="followingMonth" aria-label="Next month">›</button></div>
           </div><div class="calendar-grid" id="calendarGrid"></div></div>
-          <div class="picker-panel slots-panel"><div class="slots-heading"><strong id="slotsDate">Select a date</strong><span id="slotsSubtitle">Live sessions from Deja Vu</span></div>
+          <div class="picker-panel slots-panel"><div class="slots-heading"><strong id="slotsDate">Select a date</strong><span id="slotsSubtitle">Sample session times</span></div>
             <div class="slots-list" id="availabilitySlots"></div></div>
         </div>
         <div class="booking-section">
@@ -835,7 +855,7 @@
           <div class="guest-control"><button type="button" id="guestMinus" aria-label="Remove one guest">−</button><strong id="guestCount">${state.guests}</strong><button type="button" id="guestPlus" aria-label="Add one guest">+</button></div>
         </div>
         <div id="availabilityResult">${statusMarkup()}</div>
-        <p class="availability-disclaimer">A successful check means the session is currently listed. It does not reserve or book it.</p>`;
+        <p class="availability-disclaimer">Sample results only. This demo does not check live inventory or reserve a session.</p>`;
       renderCalendar();
       renderSlots();
       $('previousMonth').addEventListener('click', () => moveMonth(-1));
@@ -858,7 +878,7 @@
   }
 
   function canContinue() {
-    if (state.step === 2) return !!(state.date && state.verdict && !state.checking);
+    if (state.step === 2) return !!(state.date && state.time && state.verdict && !state.checking);
     return true;
   }
 
@@ -889,33 +909,26 @@
     state.checkMessage = '';
     state.loading = true;
     render();
-    try {
-      const data = await api('/api/availability', { serviceId: state.serviceId, refresh: !!refresh });
-      if (requestId !== state.loadId) return;
-      state.data = data;
-      state.loading = false;
-      const firstDate = (data.days || []).find((day) => day.slots && day.slots.length);
-      if (firstDate) {
-        const [year, month] = firstDate.date.split('-').map(Number);
-        state.viewMonth = { year, month: month - 1 };
+    await new Promise((resolve) => setTimeout(resolve, refresh ? 250 : 350));
+    if (requestId !== state.loadId) return;
+    const data = createSampleAvailability(state.serviceId);
+    state.data = data;
+    state.loading = false;
+    const firstDate = data.days.find((day) => day.slots.length);
+    if (firstDate) {
+      const [year, month] = firstDate.date.split('-').map(Number);
+      state.viewMonth = { year, month: month - 1 };
+    }
+    const currentDay = state.date && dayMap().get(state.date);
+    if (state.time) {
+      if (!(currentDay && currentDay.slots.some((slot) => slot.start === state.time))) {
+        state.verdict = 'gone';
+        state.checkMessage = 'That sample session is no longer shown. Choose another time.';
+        state.time = null;
+      } else {
+        state.verdict = null;
+        state.checkMessage = '';
       }
-      const currentDay = state.date && dayMap().get(state.date);
-      if (state.time) {
-        if (!(currentDay && currentDay.slots.some((slot) => slot.start === state.time))) {
-          state.verdict = 'gone';
-          state.checkMessage = 'This session is no longer listed. Choose another available time.';
-          state.time = null;
-        } else {
-          state.verdict = null;
-          state.checkMessage = '';
-        }
-      }
-    } catch (error) {
-      if (requestId !== state.loadId) return;
-      state.loading = false;
-      state.data = null;
-      state.verdict = 'error';
-      state.checkMessage = error.message;
     }
     render();
     if (state.step === 2 && state.date && state.time && state.verdict === null) verifySelected();
@@ -931,25 +944,17 @@
     state.checkMessage = '';
     renderAvailabilityStatus();
     renderNav();
-    try {
-      const data = await api('/api/verify', { serviceId: state.serviceId, date, time });
-      if (requestId !== state.verifyId || date !== state.date || time !== state.time) return;
-      state.checking = false;
-      state.data = data;
-      if (data.verdict === 'available') {
-        state.verdict = 'available';
-        const checkedAt = new Date(data.checkedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-        state.checkMessage = `Available now — Deja Vu listed this session at ${checkedAt}. It is not reserved.`;
-      } else {
-        state.verdict = 'gone';
-        state.checkMessage = 'This session is no longer available. Choose another time; it will be checked automatically.';
-        state.time = null;
-      }
-    } catch (error) {
-      if (requestId !== state.verifyId) return;
-      state.checking = false;
-      state.verdict = 'error';
-      state.checkMessage = error.message;
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    if (requestId !== state.verifyId || date !== state.date || time !== state.time) return;
+    state.checking = false;
+    const selectedDay = dayMap().get(date);
+    if (selectedDay && selectedDay.slots.some((slot) => slot.start === time)) {
+      state.verdict = 'available';
+      state.checkMessage = `Sample result: ${formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })} at ${formatTime(time)} is shown as available. This is demo data only; live cinema inventory has not been checked.`;
+    } else {
+      state.verdict = 'gone';
+      state.checkMessage = 'That sample session is no longer shown. Choose another sample time.';
+      state.time = null;
     }
     renderAvailabilityStatus();
     if (state.step === 2) {

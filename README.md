@@ -1,6 +1,6 @@
 # Unboxie Deja Vu Availability Demo
 
-A standalone cinema availability demo. The page checks Deja Vu Wuse 2 when a session is selected. It does not reserve a session, accept payment, or create a booking.
+A standalone cinema availability demo. The page uses clearly labeled sample dates, sessions, and results so the booking flow can be previewed without a backend. It does not check Deja Vu's live availability, reserve a session, accept payment, or create a booking.
 
 ## Run locally
 
@@ -15,6 +15,6 @@ Open `http://127.0.0.1:4180/`. If Edge is installed in a non-standard location, 
 
 ## Public hosting
 
-The page and bridge are separate concerns. The bridge requires a persistent Node.js process running Puppeteer with a browser session; Vercel static hosting cannot run that local Edge process. Deja Vu also rejects direct server-side requests without its browser session. To share live checks publicly, deploy the bridge to a suitable persistent host and connect the Vercel frontend to that public API. Until then, a Vercel-only deployment can display the UI but its live availability endpoints will not work.
+The demo page intentionally uses mock data and does not call the bridge, so its calendar and sample result work on static hosting such as Vercel. The included bridge is a separate local tool that requires a persistent Node.js process running Puppeteer with a browser session; Deja Vu rejects direct server-side requests without that session. Real availability would require deploying a protected bridge and connecting the page to its public API.
 
-Only Deja Vu Wuse 2 is connected to live availability in this demo.
+The sample calendar represents Deja Vu Wuse 2 only; Gwarimpa is not included.
